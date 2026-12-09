@@ -156,6 +156,7 @@ void editor_append(enum EDITOR_INFO_BUFFER name, fz_buffer *buf, int pos);
 void editor_truncate(enum EDITOR_INFO_BUFFER name, fz_buffer *buf);
 void editor_flush(void);
 void editor_synctex(const char *dirname, const char *basename, int basename_len, int line, int column);
+void editor_page_exported(int page, int page_count, const char *path, int width, int height);
 void editor_reset_sync(void);
 void editor_notify_file_opened(int index, const char *path, int len);
 

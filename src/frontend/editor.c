@@ -592,6 +592,23 @@ void editor_synctex(const char *dirname,
   }
 }
 
+/* A page was drawn again and written as an image (TEXPRESSO_EXPORT_DIR). */
+void editor_page_exported(int page, int page_count, const char *path, int width, int height)
+{
+  switch (protocol)
+  {
+    case EDITOR_SEXP: fprintf(stdout, "(page %d %d \"", page, page_count); break;
+    case EDITOR_JSON: fprintf(stdout, "[\"page\", %d, %d, \"", page, page_count); break;
+  }
+  output_data_string(stdout, path, strlen(path));
+  switch (protocol)
+  {
+    case EDITOR_SEXP: fprintf(stdout, "\" %d %d)\n", width, height); break;
+    case EDITOR_JSON: fprintf(stdout, "\", %d, %d]\n", width, height); break;
+  }
+  fflush(stdout);
+}
+
 void editor_reset_sync(void)
 {
   switch (protocol)
