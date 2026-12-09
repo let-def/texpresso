@@ -917,10 +917,38 @@ static uint32_t convert_color(fz_context *ctx, vstack *stack, float frgb[3])
   return (rgb[0] << 16) | (rgb[1] << 8) | (rgb[2]);
 }
 
+/* With TEXPRESSO_EXPORT_DIR set, every page drawn is also written there as a
+ * PNG (TEXPRESSO_EXPORT_SCALE, default 2) and announced to the editor, so a
+ * client without the SDL window (a browser tab behind a helper) can show it. */
+static void export_page(fz_context *ctx, txp_engine *eng, fz_display_list *dl, int page)
+{
+  static unsigned seq = 0;
+  const char *dir = getenv("TEXPRESSO_EXPORT_DIR");
+  if (!dir || !dl) return;
+  const char *sc = getenv("TEXPRESSO_EXPORT_SCALE");
+  float scale = sc ? atof(sc) : 2.0f;
+  if (scale <= 0) scale = 2.0f;
+  char path[4096];
+  snprintf(path, sizeof path, "%s/page-%d-%u.png", dir, page, seq++);
+  fz_pixmap *pix = NULL;
+  fz_var(pix);
+  fz_try(ctx)
+  {
+    pix = fz_new_pixmap_from_display_list(ctx, dl, fz_scale(scale, scale), fz_device_rgb(ctx), 0);
+    fz_save_pixmap_as_png(ctx, pix, path);
+    editor_page_exported(page, send(page_count, eng), path, pix->w, pix->h);
+  }
+  fz_always(ctx)
+    fz_drop_pixmap(ctx, pix);
+  fz_catch(ctx)
+    fprintf(stderr, "[export] page %d could not be written\n", page);
+}
+
 static void display_page(struct persistent_state *ps, ui_state *ui)
 {
   fz_display_list *dl = send(render_page, ui->eng, ps->ctx, ui->page);
   txp_renderer_set_contents(ps->ctx, ui->doc_renderer, dl);
+  export_page(ps->ctx, ui->eng, dl, ui->page);
   fz_drop_display_list(ps->ctx, dl);
   schedule_event(RENDER_EVENT);
 }
